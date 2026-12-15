@@ -5,6 +5,7 @@ import ChessBoard from "../components/ChessBoard.vue";
 import MoveList from "../components/MoveList.vue";
 import PlayerBar from "../components/PlayerBar.vue";
 import PromotionPicker from "../components/PromotionPicker.vue";
+import ResultDialog from "../components/ResultDialog.vue";
 import { captured, colorName, dests, fromUci, isPromotion, lastMove, other, toCg, toUci, type Color, type Promotion } from "../lib/chess";
 import {
   OnlineClient, SERVER_URL, TIME_CONTROLS, forgetToken, savedSeat, wakeServer,
@@ -92,6 +93,7 @@ function toLobby(error: string | null = null) {
   forgetToken();
   room.value = null;
   state.value = null;
+  mateDismissed.value = false;
   chat.value = [];
   stage.value = "lobby";
   lobbyError.value = error;
@@ -166,6 +168,10 @@ const lowClock = (c: Color) => {
   const s = state.value;
   return !!s?.clocks && s.clocks[c] - (s.running === c ? (now.value - receivedAt) / 1000 : 0) < 20;
 };
+
+// Checkmate dialog: shown once per game; closing it leaves the final position on view.
+const mateDismissed = ref(false);
+const showMate = computed(() => result.value?.reason === "checkmate" && !mateDismissed.value);
 
 const resultText = computed(() => {
   const r = result.value;
@@ -407,5 +413,18 @@ const serverHost = (() => {
     </aside>
 
     <PromotionPicker v-if="pending" :color="me" @pick="onPromote" @cancel="cancelPromotion" />
+
+    <ResultDialog
+      v-if="showMate && result"
+      title="Checkmate"
+      :message="result.winner === me ? `You checkmated your opponent in ${Math.ceil(chess.history().length / 2)} moves.` : 'Your opponent checkmated you. Good game!'"
+      :winner="result.winner"
+      :outcome="result.winner === me ? 'win' : 'loss'"
+      primary-label="New room"
+      secondary-label="Menu"
+      @primary="toLobby()"
+      @secondary="exit()"
+      @close="mateDismissed = true"
+    />
   </section>
 </template>

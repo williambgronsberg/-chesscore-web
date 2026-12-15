@@ -6,6 +6,7 @@ import ChessBoard from "../components/ChessBoard.vue";
 import MoveList from "../components/MoveList.vue";
 import PlayerBar from "../components/PlayerBar.vue";
 import PromotionPicker from "../components/PromotionPicker.vue";
+import ResultDialog from "../components/ResultDialog.vue";
 import {
   captured, colorName, dests, drawReason, fromUci, isPromotion, lastMove, other, status, toCg, toUci,
   type Color, type Promotion,
@@ -69,6 +70,12 @@ onBeforeUnmount(() => engine.terminate());
 const st = computed(() => status(chess.value));
 const over = computed(() => resigned.value || st.value === "checkmate" || st.value === "stalemate" || st.value === "draw");
 const turn = computed<Color>(() => chess.value.turn());
+// Checkmate dialog: shown once per mate; closing it leaves the final position on view.
+const mateDismissed = ref(false);
+watch(moves, () => (mateDismissed.value = false), { deep: true });
+const showMate = computed(() => st.value === "checkmate" && !resigned.value && !mateDismissed.value && !setup.value);
+const iWon = computed(() => turn.value !== color.value);
+
 const myTurn = computed(() => !over.value && turn.value === color.value && !thinking.value);
 const orientation = computed(() => toCg(flipped.value ? other(color.value) : color.value));
 const caps = computed(() => captured(chess.value));
@@ -268,5 +275,18 @@ async function copyPgn() {
     </aside>
 
     <PromotionPicker v-if="pending" :color="color" @pick="onPromote" @cancel="cancelPromotion" />
+
+    <ResultDialog
+      v-if="showMate"
+      title="Checkmate"
+      :message="iWon ? `You beat Stockfish on ${LEVELS[level].label} in ${Math.ceil(moves.length / 2)} moves.` : `Stockfish (${LEVELS[level].label}) checkmated you. Undo to try another line, or start over.`"
+      :winner="iWon ? color : other(color)"
+      :outcome="iWon ? 'win' : 'loss'"
+      primary-label="New game"
+      :secondary-label="iWon ? (copied ? 'Copied' : 'Copy PGN') : 'Undo'"
+      @primary="mateDismissed = true; newGame()"
+      @secondary="iWon ? copyPgn() : undo()"
+      @close="mateDismissed = true"
+    />
   </section>
 </template>

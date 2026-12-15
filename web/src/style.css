@@ -508,3 +508,67 @@ cg-board square.check { background: radial-gradient(ellipse at center, rgba(255,
   .moves { max-height: 140px; }
   .top { padding-top: 14px; padding-bottom: 14px; }
 }
+
+/* ===== RESULT DIALOG ===== */
+.result-overlay { animation-delay: 0.35s; } /* let the mating move land first */
+.result-overlay .sheet { animation-delay: 0.35s; }
+
+.result {
+  position: relative;
+  width: min(360px, calc(100vw - 32px));
+  padding: 32px 24px 16px;
+  border-top: 3px solid var(--text-tertiary);
+}
+
+.result.win { border-top-color: var(--accent); }
+.result.loss { border-top-color: var(--error); }
+.result h2 { margin: 6px 0 6px; font-size: 26px; }
+.result .muted { margin-bottom: 22px; }
+
+.result-king {
+  font-size: 56px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+.result.win .result-king { animation: crown 0.6s var(--curve) 0.45s both; }
+
+.result-actions { display: flex; gap: 8px; }
+.result-actions .btn { flex: 1; padding: 11px 14px; }
+
+.result-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.result-close:hover { color: var(--text-primary); background: var(--fill); }
+
+.result-view {
+  margin-top: 10px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.result-view:hover { color: var(--text-primary); }
+
+@keyframes crown {
+  from { opacity: 0; transform: translateY(10px) scale(0.8); }
+  60% { transform: translateY(-4px) scale(1.08); }
+}

@@ -21,14 +21,16 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 </script>
 
 <template>
-  <div class="overlay" @click.self="emit('cancel')">
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="Choose a promotion piece">
-      <p class="label">Promote to</p>
-      <div class="promo">
-        <button v-for="p in PIECES" :key="p.key" class="promo-btn" :aria-label="p.name" @click="emit('pick', p.key)">
-          <span aria-hidden="true">{{ GLYPH[color][p.key] }}</span>
-        </button>
+  <Teleport to="body">
+    <div class="overlay" @click.self="emit('cancel')">
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="Choose a promotion piece">
+        <p class="label">Promote to</p>
+        <div class="promo">
+          <button v-for="p in PIECES" :key="p.key" class="promo-btn" :aria-label="p.name" @click="emit('pick', p.key)">
+            <span aria-hidden="true">{{ GLYPH[color][p.key] }}</span>
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </Teleport>
 </template>
