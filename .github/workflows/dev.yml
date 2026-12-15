@@ -1,0 +1,64 @@
+name: Deploy to dev
+
+# Every push to main is built and published to
+# https://williambgronsberg.github.io/-chesscore-web-dev/,
+# served by GitHub Pages from the williambgronsberg/-chesscore-web-dev repo.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev
+  cancel-in-progress: true
+
+jobs:
+  deploy-dev:
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+      url: https://williambgronsberg.github.io/-chesscore-web-dev/
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      # Typecheck and build: a failure here stops the deploy.
+      # The online server comes from .env.production unless the DEV_ONLINE_SERVER variable is set.
+      - name: Build
+        run: |
+          if [ -n "$DEV_ONLINE_SERVER" ]; then export VITE_ONLINE_SERVER="$DEV_ONLINE_SERVER"; fi
+          npm run build
+        env:
+          BASE_PATH: /-chesscore-web-dev/
+          VITE_STAGE: dev
+          DEV_ONLINE_SERVER: ${{ vars.DEV_ONLINE_SERVER }}
+
+      # Keep the dev site out of search engines.
+      - name: Make the build dev-only
+        run: |
+          find dist -name '*.html' -exec sed -i \
+            's|<meta name="robots" content="[^"]*"[^>]*>|<meta name="robots" content="noindex, nofollow">|' {} +
+          printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+          rm -f dist/CNAME
+
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          deploy_key: ${{ secrets.DEV_DEPLOY_KEY }}
+          external_repository: williambgronsberg/-chesscore-web-dev
+          publish_branch: gh-pages
+          publish_dir: web/dist
+          force_orphan: true
+          commit_message: Deploy ${{ github.sha }}

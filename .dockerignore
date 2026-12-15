@@ -1,0 +1,17 @@
+.git
+.github
+__pycache__
+*.pyc
+save.json
+save.json.tmp
+online.json
+test_*.py
+README.md
+web
+build
+build_new
+dist
+dist_*
+stockfish
+*.spec
+render.yaml

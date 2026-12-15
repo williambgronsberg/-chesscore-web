@@ -1,0 +1,18 @@
+# Render Blueprint for the online server (chess_server.py).
+# Render dashboard: New → Blueprint → pick this repo. It builds the Dockerfile and
+# redeploys on every push to main. Free plan: sleeps after 15 min idle, wakes on the next visit.
+services:
+  - type: web
+    name: chesscore-server
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Browser origins allowed to open a WebSocket. Terminal clients (no Origin header) are always allowed.
+      - key: ALLOWED_ORIGINS
+        value: https://williambgronsberg.github.io,http://localhost:5173,http://localhost:4173
