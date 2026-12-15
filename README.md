@@ -12,7 +12,7 @@ Web and terminal players can play each other in the same rooms.
 | | URL | Deployed when |
 | --- | --- | --- |
 | **Prod** | https://williambgronsberg.github.io/-chesscore-web/ | a release PR is merged |
-| **Dev** | https://williambgronsberg.github.io/-chesscore-web-dev/ | every push to `main` |
+| **Dev** | https://williambgronsberg.github.io/-chesscore-web/dev/ | every push to `main` |
 | **Online server** | `wss://chesscore-server.onrender.com` (Render, free plan) | every push to `main` |
 
 **Stack:** Vue 3, Vite and TypeScript (set up like `website-portfolio`); [chessground](https://github.com/lichess-org/chessground) for the board; [chess.js](https://github.com/jhlywa/chess.js) for the rules in the browser; and [Stockfish.js 19](https://github.com/nmrugg/stockfish.js) (lite, single-threaded WASM, in `web/public/engine/`). The engine runs in the visitor's browser, so playing the computer needs no server. Online play uses `chess_server.py`, which checks every move with the rules in `ascii_chess.py`.
@@ -25,25 +25,19 @@ Features:
 
 ### How dev and prod work
 
-Same flow as `website-portfolio`:
+Same flow as `website-portfolio`. Both builds are served from this repo's GitHub Pages site, so no second repo or deploy key is needed:
 
 1. Work on a branch and open a PR. **CI** (`.github/workflows/ci.yml`) typechecks and builds the web app and runs the Python tests.
-2. Merge to `main`. **Deploy to dev** (`dev.yml`) builds with `BASE_PATH=/-chesscore-web-dev/` and pushes the result to the `gh-pages` branch of `williambgronsberg/-chesscore-web-dev`. The dev site shows a "dev" badge and is `noindex`.
-3. **Release** (`release.yml`) runs release-please, which keeps a `chore(main): release x.y.z` PR open with the version bump and changelog. Use conventional commits (`feat:`, `fix:` …) so they show up in it.
-4. Merge the release PR. The release is tagged and built from the tag, then deployed to this repo's GitHub Pages (prod).
+2. Merge to `main`. **Release and deploy** (`release.yml`) builds `main` into `/dev/`. The dev site shows a "dev" badge and is `noindex`.
+3. In the same run, release-please keeps a `chore(main): release x.y.z` PR open with the version bump and changelog. Use conventional commits (`feat:`, `fix:` …) so they show up in it.
+4. Merge the release PR. It tags the release, and the root of the site is rebuilt from that tag (prod). Until the first release, the root redirects to `/dev/`.
 
 ### One-time setup
 
-1. **Prod Pages:** in this repo, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
-2. **Dev repo:** create a public repo `williambgronsberg/-chesscore-web-dev`, for example with a README saying "Dev build of ChessCore web, deployed from -chesscore-web".
-3. **Deploy key for dev:** run `ssh-keygen -t ed25519 -C chess-dev -f chess-dev -N ""`.
-   - In **-chesscore-web-dev → Settings → Deploy keys**, add the `chess-dev.pub` file with **Allow write access**.
-   - In **-chesscore-web → Settings → Secrets and variables → Actions**, add the secret `DEV_DEPLOY_KEY` with the contents of the `chess-dev` file (the private key).
-   - Run **Deploy to dev** once (Actions tab → Run workflow). Then, in **-chesscore-web-dev → Settings → Pages**, choose **Deploy from a branch → `gh-pages` / root**.
-4. **Render:** go to [dashboard.render.com](https://dashboard.render.com) → **New → Blueprint** and pick this repo. `render.yaml` creates `chesscore-server` (Docker, free plan, Frankfurt, health check `/health`). If Render gives it a different URL, update `VITE_ONLINE_SERVER` in `web/.env.production`.
-5. Optional repository **variables** (Settings → Secrets and variables → Actions → Variables):
-   - `DEV_ONLINE_SERVER`: a separate server for the dev site, if you add one later.
-   - `PROD_BASE_PATH`: set it to `/` if you put prod on a custom domain (and add a `web/public/CNAME`).
+1. **Pages:** go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+2. **Release PRs:** go to **Settings → Actions → General → Workflow permissions**, choose **Read and write permissions**, tick **Allow GitHub Actions to create and approve pull requests**, and click **Save**.
+3. **Render:** go to [dashboard.render.com](https://dashboard.render.com) → **New → Blueprint** and pick this repo. `render.yaml` creates `chesscore-server` (Docker, free plan, Frankfurt, health check `/health`). If Render gives it a different URL, update `VITE_ONLINE_SERVER` in `web/.env.production`.
+4. Optional repository **variable** `PROD_BASE_PATH`: set it to `/` if you put the site on a custom domain (and add a `web/public/CNAME`).
 
 The free Render plan sleeps after 15 idle minutes. The web app pings `/health` when someone opens the online menu, and it shows a "waking the server" message while it waits (up to about a minute). `ALLOWED_ORIGINS` in `render.yaml` limits which websites may connect. Terminal clients don't send an Origin header, so they're always allowed.
 
@@ -168,4 +162,4 @@ All piece movement, captures, check, checkmate, stalemate, castling, en passant,
 - `test_online.py`: server tests.
 - `web/`: the web edition (Vue + Vite + TypeScript).
 - `render.yaml`: Render Blueprint for the online server.
-- `.github/workflows/`: CI, dev deploy and release/prod deploy.
+- `.github/workflows/`: CI, and release plus dev/prod deploy.

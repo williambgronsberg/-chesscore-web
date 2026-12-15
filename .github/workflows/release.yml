@@ -1,11 +1,17 @@
-name: Release
+name: Release and deploy
 
+# One GitHub Pages site, two builds, like website-portfolio's dev/prod split:
+#   prod  https://williambgronsberg.github.io/-chesscore-web/      latest release tag
+#   dev   https://williambgronsberg.github.io/-chesscore-web/dev/  every push to main
+#
 # release-please keeps a "chore(main): release x.y.z" PR open with the version bump
-# and changelog. Merging that PR tags the release and deploys it to production
-# (https://williambgronsberg.github.io/-chesscore-web/ on GitHub Pages).
+# and changelog. Merging that PR tags the release, and this same run deploys it to prod.
+# Needs: Settings -> Pages -> Source "GitHub Actions", and
+#        Settings -> Actions -> General -> "Allow GitHub Actions to create and approve pull requests".
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,9 +22,6 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - id: release
         uses: googleapis/release-please-action@v4
@@ -26,9 +29,10 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  deploy-prod:
+  deploy:
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    # Dev still deploys if release-please can't open its PR.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     concurrency:
       group: pages
@@ -36,13 +40,12 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    defaults:
-      run:
-        working-directory: web
+    env:
+      BASE: ${{ vars.PROD_BASE_PATH || '/-chesscore-web/' }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
+          fetch-depth: 0 # tags, to find the latest release
 
       - uses: actions/setup-node@v4
         with:
@@ -50,19 +53,37 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - run: npm ci
+      - name: Build dev (main)
+        working-directory: web
+        run: |
+          npm ci
+          BASE_PATH="${BASE}dev/" VITE_STAGE=dev npm run build
+          # Keep dev out of search engines.
+          find dist -name '*.html' -exec sed -i \
+            's|<meta name="robots" content="[^"]*"[^>]*>|<meta name="robots" content="noindex, nofollow">|' {} +
+          rm -f dist/404.html
+          mkdir -p ../site && mv dist ../site/dev
 
-      # The online server address comes from web/.env.production.
-      # Set the PROD_BASE_PATH variable to "/" if you add a custom domain.
-      - run: npm run build
-        env:
-          BASE_PATH: ${{ vars.PROD_BASE_PATH || '/-chesscore-web/' }}
+      - name: Build prod (latest release tag)
+        run: |
+          tag=$(git tag --list 'v*' --sort=-v:refname | head -n1)
+          if [ -z "$tag" ]; then
+            echo "No release yet: prod points to dev until the first release PR is merged."
+            printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=dev/"><title>ChessCore</title><a href="dev/">ChessCore (dev)</a>\n' > site/index.html
+            exit 0
+          fi
+          echo "Building prod from $tag"
+          git worktree add ../prod "$tag"
+          cd ../prod/web
+          npm ci
+          BASE_PATH="$BASE" npm run build
+          cp -r dist/. "$GITHUB_WORKSPACE/site/"
 
-      - uses: actions/configure-pages@v4
+      - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: site
 
       - id: deployment
         uses: actions/deploy-pages@v4
