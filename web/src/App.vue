@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import ComputerView from "./views/ComputerView.vue";
 import OnlineView from "./views/OnlineView.vue";
+import DownloadButton from "./components/DownloadButton.vue";
 import { savedSeat, wakeServer } from "./lib/online";
 
 type Screen = "menu" | "computer" | "online";
@@ -11,6 +12,7 @@ const roomParam = params.get("room") ?? undefined;
 const screen = ref<Screen>(roomParam || savedSeat() ? "online" : "menu");
 const hasSave = ref(!!localStorage.getItem("chesscore.computer"));
 const stage = import.meta.env.VITE_STAGE;
+const desktop = !!import.meta.env.VITE_DESKTOP;
 
 function go(s: Screen) {
   hasSave.value = !!localStorage.getItem("chesscore.computer");
@@ -22,7 +24,7 @@ function go(s: Screen) {
 <template>
   <header class="top">
     <button class="brand" aria-label="ChessCore home" @click="go('menu')">
-      <span class="prompt" aria-hidden="true">&gt;</span> CHESSCORE <span class="ed">web</span>
+      <span class="prompt" aria-hidden="true">&gt;</span> CHESSCORE <span v-if="!desktop" class="ed">web</span>
     </button>
     <span v-if="stage" class="stage">{{ stage }}</span>
   </header>
@@ -35,8 +37,8 @@ function go(s: Screen) {
 │ ○ │[♙]│   │
 └───┴───┴───┘</pre>
       <h1>CHESSCORE</h1>
-      <p class="label">Web edition</p>
-      <p class="lede">Play Stockfish right in your browser, or invite a friend to a room. Terminal players can join the same rooms.</p>
+      <p class="label">{{ desktop ? "Desktop edition" : "Web edition" }}</p>
+      <p class="lede">{{ desktop ? "Play Stockfish, also without internet" : "Play Stockfish right in your browser" }}, or invite a friend to a room. Terminal players can join the same rooms.</p>
       <nav class="menu" aria-label="Game modes">
         <button class="menu-item" @click="go('computer')">
           <span class="mi-key">01</span>
@@ -54,6 +56,7 @@ function go(s: Screen) {
           <span class="mi-sub">Keyboard-only chess for Windows terminals</span>
         </a>
       </nav>
+      <DownloadButton v-if="!desktop" />
     </section>
 
     <ComputerView v-else-if="screen === 'computer'" @exit="go('menu')" />

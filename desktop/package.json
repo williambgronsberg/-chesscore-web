@@ -1,0 +1,45 @@
+{
+  "name": "chesscore-desktop",
+  "productName": "ChessCore",
+  "version": "1.0.0",
+  "description": "Play Stockfish or a friend online.",
+  "author": "William Berge Grønsberg",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "web": "cd ../web && npm ci && npm run build:desktop",
+    "start": "electron .",
+    "dmg": "npm run web && electron-builder --mac dmg --universal",
+    "exe": "npm run web && electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "no.williambgronsberg.chesscore",
+    "files": [
+      "main.js",
+      "web/**"
+    ],
+    "publish": null,
+    "mac": {
+      "icon": "icon.png",
+      "category": "public.app-category.board-games",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "ChessCore-mac.dmg"
+    },
+    "win": {
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "artifactName": "ChessCore-windows.exe",
+      "oneClick": true
+    },
+    "dmg": {
+      "title": "ChessCore"
+    }
+  }
+}

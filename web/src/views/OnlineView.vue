@@ -152,7 +152,7 @@ const active = computed(() => started.value && !result.value);
 const myTurn = computed(() => active.value && turn.value === me.value && connected.value && !optimistic.value);
 const caps = computed(() => captured(chess.value));
 const orientation = computed(() => toCg(flipped.value ? other(me.value) : me.value));
-const shareUrl = computed(() => (room.value ? `${location.origin}${location.pathname}?room=${room.value.code}` : ""));
+const shareUrl = computed(() => (room.value ? `${import.meta.env.VITE_DESKTOP ? "https://williambgronsberg.github.io/-chesscore-web/" : location.origin + location.pathname}?room=${room.value.code}` : ""));
 
 function clockFor(c: Color): string | null {
   const s = state.value;

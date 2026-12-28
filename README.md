@@ -41,6 +41,19 @@ Same flow as `website-portfolio`. Both builds are served from this repo's GitHub
 
 The free Render plan sleeps after 15 idle minutes. The web app pings `/health` when someone opens the online menu, and it shows a "waking the server" message while it waits (up to about a minute). `ALLOWED_ORIGINS` in `render.yaml` limits which websites may connect. Terminal clients don't send an Origin header, so they're always allowed.
 
+### Mac and Windows app
+
+`desktop/` puts the web edition in its own window with Electron. Playing the computer works offline. Every push to `main` that touches the app builds both files (`desktop.yml`) and puts them on the `desktop` release, which the download button points to.
+
+```
+cd desktop
+npm install
+npm run dmg        # on a Mac: desktop/dist/ChessCore-mac.dmg
+npm run exe        # on Windows: desktop/dist/ChessCore-windows.exe
+```
+
+The apps are not signed with a paid developer certificate, so the first time macOS and Windows ask if you trust them.
+
 ### Local development
 
 ```

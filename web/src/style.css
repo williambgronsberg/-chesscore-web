@@ -208,6 +208,14 @@ h2 {
 .mi-title { font-weight: 600; }
 .mi-sub { font-size: 13px; color: var(--text-secondary); }
 
+/* ===== DOWNLOAD ===== */
+.download { margin-top: 28px; display: grid; justify-items: center; gap: 4px; }
+.download .btn { padding: 13px 22px; font-size: 16px; text-decoration: none; }
+.download-other { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--text-secondary); text-underline-offset: 3px; }
+.download-other:hover { color: var(--text-primary); }
+.download p { margin: 0; font-size: 14px; color: var(--text-secondary); }
+.download p a { display: inline-block; padding: 12px 2px; }
+
 /* ===== CARDS / FORMS ===== */
 .card {
   max-width: 520px;
